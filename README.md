@@ -1,7 +1,7 @@
 nmdataparser
 ============
 
-The **nmdataparser** Java library is a configurable parser allowing to importing spreadsheet substance composition, characterisation and assay data into the [eNanoMapper database](https://apps.ideaconsult.net/enanomapper), via   [[API]](http://enanomapper.github.io/API/#!/substance_1/uploadSubstance). The parser converts the spreadsheet into the internal [AMBIT](http://ambit.sf.net) data model, using a JSON file for mapping the objects.  The main class `GenericExcelParser`  iterates over entries of `*.xls` and `*.xlsx` files returning a set of `SubstanceRecords` objects. 
+The **nmdataparser** Java library is a configurable parser for importing spreadsheet substance composition, characterisation and assay data into the [eNanoMapper database](https://apps.ideaconsult.net/enanomapper), via the [API](http://enanomapper.github.io/API/#!/substance_1/uploadSubstance). The parser converts the spreadsheet into the internal [AMBIT](https://github.com/ideaconsult/ambit) data model, using a JSON file for mapping the objects.  The main class `GenericExcelParser` iterates over entries of `*.xls` and `*.xlsx` files returning a set of `SubstanceRecord` objects.
 
 ### What it does
 
@@ -29,16 +29,39 @@ This is an Apache Maven multi-module project (Java 8).
 | `enmtemplategen` | Template generation and annotation tooling. |
 | `enmtemplates` | Template resources and annotation apps. |
 | `enmnanowiki` | NanoWiki / eNanoMapper RDF reader. |
-| `enm2h5` | HDF5 export. |
 
 ### Build
 
-```
-mvn install
+CI uses JDK 11 to compile Java 8 bytecode. Dependencies include AMBIT and i5
+snapshots from `nexus.ideaconsult.net`. From the repository root, run
+
+```sh
+mvn -U clean buildnumber:create verify -DskipTests=true
+mvn -pl enmexcelparser test -DfailIfNoTests=true
+java -jar enmconvertor/target/enmconvertor.jar -h
 ```
 
-Requires Java 8; dependencies (including AMBIT `-SNAPSHOT` artifacts) resolve from
-`nexus.ideaconsult.net`.
+The first command packages all five modules and compiles the tests. The second
+runs the core Excel parser tests. The last checks the executable CLI JAR.
+
+### GitHub Actions and snapshots
+
+Pull requests and pushes to `master` run Maven verification without
+Nexus credentials. After an upstream snapshot changes, use **Actions → Maven CI →
+Run workflow** on `master` to rebuild against Nexus. Leave **Publish snapshots**
+unchecked for verification alone.
+
+The `nexus-snapshots` environment must allow only the `master` branch. Set its
+`NEXUS_USERNAME` and `NEXUS_PASSWORD` secrets to a snapshot publisher restricted
+to this project. The repository variable `NEXUS_PUBLISH` controls uploads of
+`1.4.1-SNAPSHOT`.
+
+- Unset or `disabled` permits verification only.
+- `manual` allows publication through **Run workflow** with **Publish snapshots** checked.
+- `automatic` also publishes successful pushes to `master`.
+
+Publication rebuilds the verified revision on a fresh runner. Check Nexus before
+retrying a failed deployment because some files may already have been uploaded.
 
 ### Command line application
 
@@ -113,7 +136,7 @@ The NanoWiki RDF parser code was moved from https://github.com/vedina/loom  - pl
 The JSON config maps a spreadsheet onto the AMBIT/eNanoMapper substance data model. Other
 implementations of that same model:
 
-- **[AMBIT](http://ambit.sf.net)** — the canonical Java server, REST API, and database that consumes
+- **[AMBIT](https://github.com/ideaconsult/ambit)** — the canonical Java server, REST API, and database that consumes
   the parser output (the `SubstanceImport` and `admin/export/experiment` Solr export used in the
   import pipeline).
 - **[pyambit](https://github.com/ideaconsult/pyambit)** — a Python (Pydantic) implementation of the
